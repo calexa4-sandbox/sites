@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#04100a">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Selva Dashboard</title>
 <style>
 :root{--bg:#04100a;--panel:#0b1d14;--line:#1c3828;--text:#eef6f0;--muted:#8fa99a;--accent:#22d26a;--ok:#22d26a;--bad:#ff6b7a;--r:12px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:620px;margin:0 auto;padding:1.25rem 1rem 3rem}
+main{max-width:620px;margin:0 auto;padding:1rem .9rem 6rem}
 header{text-align:center;padding:1.5rem 0 1rem}
 header img{width:min(260px,70%);height:auto}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.25rem}
 h2{font-size:1.1rem;margin:0 0 .9rem;font-weight:600}
 label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.9rem}
-input,select{display:block;width:100%;margin-top:.35rem;padding:.7rem .8rem;background:#081510;color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
+input,select{display:block;width:100%;margin-top:.35rem;padding:.8rem .9rem;min-height:48px;font-size:16px;background:#081510;color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
 input:focus,select:focus{outline:none;border-color:var(--accent)}
 input.invalid{border-color:var(--bad)}
 .field-err{display:block;color:var(--bad);font-size:.8rem;min-height:1rem;margin-top:.3rem}
-button{appearance:none;border:0;border-radius:10px;padding:.72rem 1.1rem;font-size:1rem;font-weight:600;background:var(--text);color:#04100a;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}
+button{appearance:none;border:0;border-radius:12px;min-height:48px;padding:.75rem 1.2rem;font-size:1rem;touch-action:manipulation;font-weight:600;background:var(--text);color:#04100a;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}
 button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 button:disabled{opacity:.6;cursor:progress}
 button.wide{width:100%;justify-content:center}
@@ -29,10 +30,13 @@ a{color:var(--accent)}
 .banner{padding:.7rem .9rem;border-radius:10px;font-size:.95rem;margin-bottom:.9rem}
 .banner.bad{background:rgba(255,107,122,.12);color:#ffb3bb;border:1px solid rgba(255,107,122,.35)}
 .banner.ok{background:rgba(34,210,106,.12);color:#b6f5cf;border:1px solid rgba(34,210,106,.35)}
-nav{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin:1.25rem 0 1rem}
-nav button{background:none;color:var(--muted);border-radius:0;padding:.6rem .8rem;font-weight:500;border-bottom:2px solid transparent}
-nav button.on{color:var(--text);border-bottom-color:var(--accent)}
-table{width:100%;border-collapse:collapse;font-size:.88rem}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#04100a;border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border-radius:0;min-height:56px;justify-content:center;flex-direction:column}
+nav button{background:none;color:var(--muted);padding:.6rem .4rem;font-weight:600;font-size:.95rem;border-top:2px solid transparent;margin:0}
+nav button.on{color:var(--accent);border-top-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+.entry{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.85rem 0;border-bottom:1px solid var(--line)}
+.entry .who{font-weight:600}.entry .meta{color:var(--muted);font-size:.82rem;margin-top:.15rem}
 th,td{border-bottom:1px solid var(--line);padding:.5rem .35rem;text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:500}
 .pill{display:inline-block;padding:.12rem .5rem;border-radius:99px;font-size:.75rem;border:1px solid var(--line);color:var(--muted)}
@@ -42,6 +46,7 @@ th{color:var(--muted);font-weight:500}
 .result{font-size:1.5rem;font-weight:700;text-align:center;padding:1rem 0}
 .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 auto}
+.row>label{min-width:0}
 .footer{margin-top:2rem;text-align:center}
 [hidden]{display:none!important}
 </style>
@@ -82,7 +87,7 @@ th{color:var(--muted);font-weight:500}
 </section>
 
 <section id="app" hidden>
-  <div class="row" style="justify-content:space-between">
+  <div class="row" style="justify-content:space-between;font-size:.9rem">
     <span class="muted">Signed in as <span id="who"></span></span>
     <a href="#" id="logout" class="muted">Sign out</a>
   </div>
@@ -110,7 +115,7 @@ th{color:var(--muted);font-weight:500}
     </div>
 
     <h2 style="margin-top:1.5rem">Your guests for <span id="listNight"></span></h2>
-    <table><tbody id="myEntries"></tbody></table>
+    <div id="myEntries"></div>
   </section>
 
   <section id="tab-scan" class="card" hidden>
@@ -255,7 +260,7 @@ function renderMyEntries() {
   const night = $("nightSel").value;
   const rows = entriesCache.filter((x) => x.night_date === night);
   $("listNight").textContent = night || "";
-  $("myEntries").innerHTML = rows.map((x) => `<tr><td>${esc(x.guest_name)}</td><td><span class="pill ${x.sms_status === "sent" ? "ok" : x.sms_status === "failed" ? "bad" : ""}">${esc(x.sms_status)}</span></td><td>${x.redeemed_at ? "<span class='pill ok'>Used " + fmt(x.redeemed_at) + "</span>" : "<span class='pill'>Not yet</span>"}</td></tr>`).join("") || `<tr><td class="muted">No guests yet for this night.</td></tr>`;
+  $("myEntries").innerHTML = rows.map((x) => `<div class="entry"><div><div class="who">${esc(x.guest_name)}</div><div class="meta">Text: ${esc(x.sms_status)}</div></div><div>${x.redeemed_at ? "<span class='pill ok'>Used " + fmt(x.redeemed_at) + "</span>" : "<span class='pill'>Not yet</span>"}</div></div>`).join("") || `<p class="muted">No guests yet for this night.</p>`;
 }
 $("nightSel").onchange = renderMyEntries;
 $("guestSel").onchange = () => { $("newGuest").hidden = $("guestSel").value !== ""; clearErrs($("newGuest")); };
