@@ -67,7 +67,7 @@ video{width:100%;background:#000;border-radius:6px}
     <div id="result" hidden>
       <p class="ok" id="resultMsg"></p>
       <div id="qrBox"></div>
-      <p><button id="shareBtn">Share pass</button><button id="copyBtn">Copy link</button></p>
+      <p><button id="smsBtn">Share by text</button><button id="copyBtn">Copy link</button></p>
     </div>
     <h3>Your guests for <span id="listNight"></span></h3>
     <table><tbody id="myEntries"></tbody></table>
@@ -176,17 +176,25 @@ $("addBtn").onclick = async () => {
   busy(false);
   if (!r.ok) { $("guestErr").textContent = r.data.error || "Could not add guest"; return; }
   lastLink = r.data.link;
-  $("resultMsg").textContent = r.data.sms_status === "sent" ? "Pass texted to the guest." : r.data.sms_status === "failed" ? "Text failed. Share the pass manually below." : "Pass ready. Share it from your phone.";
+  lastPhone = guest_id ? (guestsCache.find((g) => g.id === guest_id)?.phone_e164 ?? "") : body.phone.replace(/\D/g, "");
+  if (lastPhone && !lastPhone.startsWith("+")) lastPhone = "+1" + lastPhone.replace(/^1/, "");
+  $("resultMsg").textContent = r.data.sms_status === "sent" ? "Pass texted to the guest." : r.data.sms_status === "failed" ? "The automatic text didn't go through. Share the pass below." : "Pass ready. Share it below.";
   $("qrBox").innerHTML = "";
   const qr = qrcode(0, "M"); qr.addData(lastLink); qr.make(); $("qrBox").innerHTML = qr.createImgTag(5, 0);
   $("result").hidden = false;
   $("gName").value = ""; $("gPhone").value = ""; loadGuestsTab();
 };
-$("shareBtn").onclick = () => {
-  const text = "Your Selva Nightclub guest pass: " + lastLink;
-  if (navigator.share) navigator.share({ title: "Guest pass", text }).catch(() => {}); else navigator.clipboard.writeText(text);
+let lastPhone = "";
+$("smsBtn").onclick = () => {
+  // Opens the phone's messages app with the pass text ready; the employee picks the recipient and sends.
+  const body = encodeURIComponent("Selva Nightclub: your guest pass is here: " + lastLink);
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  location.href = "sms:" + lastPhone + (ios ? "&" : "?") + "body=" + body;
 };
-$("copyBtn").onclick = () => navigator.clipboard.writeText(lastLink);
+$("copyBtn").onclick = async () => {
+  await navigator.clipboard.writeText(lastLink);
+  $("copyBtn").textContent = "Copied"; setTimeout(() => ($("copyBtn").textContent = "Copy link"), 1500);
+};
 
 // ---- Scan ----
 function tokenFrom(text) { const m = String(text).match(/[?&]t=([^&\s]+)/); return m ? m[1] : String(text).trim(); }
