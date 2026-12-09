@@ -74,9 +74,7 @@ video{width:100%;background:#000;border-radius:6px}
   </section>
 
   <section id="tab-scan" hidden>
-    <video id="cam" playsinline muted></video>
-    <p class="muted" id="camNote">Point the camera at the guest's pass.</p>
-    <form id="tokForm"><label>Or paste pass code / link<input id="tok"></label><button>Check pass</button></form>
+    <form id="tokForm"><label>Scan the pass (USB scanner) or paste the code<input id="tok" autocomplete="off"></label><button>Check pass</button></form>
     <p id="scanMsg" style="font-size:1.4rem;font-weight:600"></p>
   </section>
 
@@ -89,7 +87,6 @@ video{width:100%;background:#000;border-radius:6px}
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 
 const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1";
@@ -111,8 +108,7 @@ function show(id) { for (const s of ["login", "reset1", "reset2", "app"]) $(s).h
 function tab(name) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   for (const t of ["guests", "scan", "report"]) $("tab-" + t).hidden = t !== name;
-  if (name !== "scan") stopCam();
-  if (name === "scan") startCam();
+  if (name === "scan") $("tok").focus();
   if (name === "guests") loadGuestsTab();
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => tab(b.dataset.tab));
@@ -193,23 +189,6 @@ $("shareBtn").onclick = () => {
 $("copyBtn").onclick = () => navigator.clipboard.writeText(lastLink);
 
 // ---- Scan ----
-let camStream = null, camTimer = null;
-async function startCam() {
-  if (camStream || !navigator.mediaDevices) return;
-  try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    $("cam").srcObject = camStream; await $("cam").play();
-    const c = document.createElement("canvas"), ctx = c.getContext("2d");
-    camTimer = setInterval(() => {
-      const v = $("cam"); if (!v.videoWidth) return;
-      c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0);
-      const img = ctx.getImageData(0, 0, c.width, c.height);
-      const code = jsQR(img.data, img.width, img.height);
-      if (code && code.data) { stopCam(); checkPass(code.data); }
-    }, 300);
-  } catch (e) { $("camNote").textContent = "Camera unavailable. Paste the pass code below."; }
-}
-function stopCam() { if (camTimer) clearInterval(camTimer); camTimer = null; if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
 function tokenFrom(text) { const m = String(text).match(/[?&]t=([^&\s]+)/); return m ? m[1] : String(text).trim(); }
 async function checkPass(raw) {
   const s = sess(); const t = tokenFrom(raw);
@@ -221,7 +200,7 @@ async function checkPass(raw) {
   else if (d.result === "wrong_night") { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message)}</span>`; }
   else { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message || "Pass not recognized")}</span>`; }
 }
-$("tokForm").onsubmit = (e) => { e.preventDefault(); checkPass($("tok").value); };
+$("tokForm").onsubmit = (e) => { e.preventDefault(); const v = $("tok").value; $("tok").value = ""; checkPass(v); $("tok").focus(); };
 
 // ---- Report (manager) ----
 let reportRows = [];
