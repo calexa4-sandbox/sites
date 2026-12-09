@@ -1,8 +1,100 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Selva Dashboard (dev)</title></head>
-<body style="font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selva Dashboard (dev)</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:420px;margin:3rem auto;padding:0 1rem;color:#222}
+input{width:100%;padding:.6rem;margin:.3rem 0 .8rem;box-sizing:border-box;font-size:1rem}
+button{padding:.6rem 1rem;font-size:1rem;cursor:pointer}
+.err{color:#b00020;min-height:1.2rem}.muted{color:#666;font-size:.9rem}
+[hidden]{display:none}
+</style>
+</head>
+<body>
 <h1>Selva Dashboard</h1>
-<p>Development and testing site. Employee dashboard for customers and guest lists. Production will live at selvanightclub.com.</p>
+<div id="login">
+  <form id="loginForm">
+    <label>Username<input id="lu" autocomplete="username" required></label>
+    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+    <p class="err" id="loginErr"></p>
+  </form>
+  <p><a href="#" id="forgot">Forgot password?</a></p>
+</div>
+
+<div id="resetStep1" hidden>
+  <h2>Reset password</h2>
+  <p class="muted">We'll text a 6-digit code to the phone number on file.</p>
+  <form id="reqForm">
+    <label>Username<input id="ru" autocomplete="username" required></label>
+    <button>Send code</button>
+    <p class="err" id="reqErr"></p>
+  </form>
+</div>
+
+<div id="resetStep2" hidden>
+  <h2>Enter code</h2>
+  <form id="confForm">
+    <label>Code from text<input id="rc" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+    <label>New password (10+ characters)<input id="rp" type="password" minlength="10" autocomplete="new-password" required></label>
+    <button>Set password</button>
+    <p class="err" id="confErr"></p>
+  </form>
+</div>
+
+<div id="home" hidden>
+  <h2 id="welcome"></h2>
+  <p class="muted">Guest lists and check-in come next.</p>
+  <button id="logout">Sign out</button>
+</div>
+
+<script>
+const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1/auth";
+const PUB = "sb_publishable_plbh66AIqXGh2HwWtkOKSA_0b3Bzpae";
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of ["login","resetStep1","resetStep2","home"]) $(s).hidden = s !== id; };
+async function api(method, path, body, token) {
+  const h = { apikey: PUB, "content-type": "application/json" };
+  if (token) h.authorization = "Bearer " + token;
+  const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data: j };
+}
+function session() { return JSON.parse(sessionStorage.getItem("sd_session") || "null"); }
+function signedIn(s) { $("welcome").textContent = "Hi, " + s.employee.full_name; show("home"); }
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  const r = await api("POST", "/login", { username: $("lu").value.trim().toLowerCase(), password: $("lp").value });
+  if (!r.ok) { $("loginErr").textContent = r.data.error || "Sign-in failed"; return; }
+  sessionStorage.setItem("sd_session", JSON.stringify({ token: r.data.token, employee: r.data.employee }));
+  $("lp").value = ""; signedIn(r.data.employee ? { employee: r.data.employee } : session());
+};
+$("forgot").onclick = (e) => { e.preventDefault(); show("resetStep1"); };
+$("reqForm").onsubmit = async (e) => {
+  e.preventDefault(); $("reqErr").textContent = "";
+  const username = $("ru").value.trim().toLowerCase();
+  const r = await api("POST", "/reset/request", { username });
+  if (!r.ok) { $("reqErr").textContent = r.data.error || "Something went wrong. Try again."; return; }
+  $("rc").dataset.username = username; show("resetStep2");
+};
+$("confForm").onsubmit = async (e) => {
+  e.preventDefault(); $("confErr").textContent = "";
+  const r = await api("POST", "/reset/confirm", { username: $("ru").value.trim().toLowerCase(), code: $("rc").value.trim(), new_password: $("rp").value });
+  if (!r.ok) { $("confErr").textContent = r.data.error || "Could not reset password"; return; }
+  $("rp").value = ""; $("rc").value = ""; alert("Password updated. Sign in with your new password."); show("login");
+};
+$("logout").onclick = async () => {
+  const s = session(); if (s) await api("POST", "/logout", null, s.token);
+  sessionStorage.removeItem("sd_session"); show("login");
+};
+(async () => {
+  const s = session();
+  if (!s) return show("login");
+  const r = await api("GET", "/me", null, s.token);
+  if (r.ok) signedIn(r.data); else { sessionStorage.removeItem("sd_session"); show("login"); }
+})();
+</script>
 </body>
 </html>
