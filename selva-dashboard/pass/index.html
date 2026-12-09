@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest pass - Selva Nightclub</title>
+<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:2rem auto;padding:0 1rem;text-align:center;color:#222}
+#qr img{width:260px;height:260px;image-rendering:pixelated}.muted{color:#666}</style>
+</head><body>
+<h1>Selva Nightclub</h1>
+<p id="status" class="muted">Loading your pass...</p>
+<div id="qr"></div>
+<h2 id="name"></h2>
+<p id="night"></p>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+
+const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1";
+const PUB = "sb_publishable_plbh66AIqXGh2HwWtkOKSA_0b3Bzpae";
+async function call(fn, method, path, body, token) {
+  const h = { apikey: PUB, "content-type": "application/json" };
+  if (token) h.authorization = "Bearer " + token;
+  const r = await fetch(API + "/" + fn + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data: j };
+}
+</script>
+<script>
+(async () => {
+  const t = new URLSearchParams(location.search).get("t") || "";
+  const r = await call("api", "GET", "/pass?t=" + encodeURIComponent(t));
+  if (!r.ok) { document.getElementById("status").textContent = "This pass was not found."; return; }
+  const p = r.data;
+  const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
+  document.getElementById("qr").innerHTML = qr.createImgTag(8, 0);
+  document.getElementById("name").textContent = p.guest_name;
+  document.getElementById("night").textContent = "Valid for " + p.night_date + (p.redeemed ? " (already used)" : "");
+  document.getElementById("status").textContent = p.redeemed ? "This pass has already been used." : "Show this code at the door.";
+})();
+</script></body></html>

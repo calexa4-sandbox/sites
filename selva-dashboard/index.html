@@ -4,96 +4,245 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Selva Dashboard (dev)</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:420px;margin:3rem auto;padding:0 1rem;color:#222}
-input{width:100%;padding:.6rem;margin:.3rem 0 .8rem;box-sizing:border-box;font-size:1rem}
-button{padding:.6rem 1rem;font-size:1rem;cursor:pointer}
-.err{color:#b00020;min-height:1.2rem}.muted{color:#666;font-size:.9rem}
-[hidden]{display:none}
+body{font-family:system-ui,sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem;color:#222}
+input,select{width:100%;padding:.6rem;margin:.3rem 0 .8rem;box-sizing:border-box;font-size:1rem}
+button{padding:.6rem 1rem;font-size:1rem;cursor:pointer;margin-right:.4rem}
+.err{color:#b00020;min-height:1.2rem}.ok{color:#1b6e2d}.muted{color:#666;font-size:.9rem}
+nav button{background:none;border:none;border-bottom:2px solid transparent;padding:.4rem .2rem}
+nav button.on{border-bottom-color:#222;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid #ddd;padding:.3rem;text-align:left}
+video{width:100%;background:#000;border-radius:6px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <h1>Selva Dashboard</h1>
-<div id="login">
+
+<section id="login">
   <form id="loginForm">
     <label>Username<input id="lu" autocomplete="username" required></label>
     <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
-    <button>Sign in</button>
-    <p class="err" id="loginErr"></p>
+    <button>Sign in</button><p class="err" id="loginErr"></p>
   </form>
   <p><a href="#" id="forgot">Forgot password?</a></p>
-</div>
+</section>
 
-<div id="resetStep1" hidden>
+<section id="reset1" hidden>
   <h2>Reset password</h2>
-  <p class="muted">We'll text a 6-digit code to the phone number on file.</p>
   <form id="reqForm">
     <label>Username<input id="ru" autocomplete="username" required></label>
-    <button>Send code</button>
-    <p class="err" id="reqErr"></p>
+    <button>Send code</button><p class="err" id="reqErr"></p>
   </form>
-</div>
-
-<div id="resetStep2" hidden>
+</section>
+<section id="reset2" hidden>
   <h2>Enter code</h2>
   <form id="confForm">
-    <label>Code from text<input id="rc" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+    <label>Code from text<input id="rc" inputmode="numeric" maxlength="6" required></label>
     <label>New password (10+ characters)<input id="rp" type="password" minlength="10" autocomplete="new-password" required></label>
-    <button>Set password</button>
-    <p class="err" id="confErr"></p>
+    <button>Set password</button><p class="err" id="confErr"></p>
   </form>
-</div>
+</section>
 
-<div id="home" hidden>
-  <h2 id="welcome"></h2>
-  <p class="muted">Guest lists and check-in come next.</p>
-  <button id="logout">Sign out</button>
-</div>
+<section id="app" hidden>
+  <p class="muted">Signed in as <span id="who"></span> · <a href="#" id="logout">Sign out</a></p>
+  <nav>
+    <button data-tab="guests" class="on">Guest list</button>
+    <button data-tab="scan">Scan pass</button>
+    <button data-tab="report" id="reportTab" hidden>Report</button>
+  </nav>
 
+  <section id="tab-guests">
+    <label>Night<select id="nightSel"></select></label>
+    <label>Guest<select id="guestSel"></select></label>
+    <div id="newGuest">
+      <label>Name<input id="gName"></label>
+      <label>Phone<input id="gPhone" inputmode="tel" placeholder="(405) 555-0100"></label>
+    </div>
+    <label><input type="checkbox" id="sendSms" checked style="width:auto"> Text the pass to the guest</label>
+    <div>
+      <button id="addBtn">Add to list</button>
+      <span id="busy" class="muted" hidden>Working...</span>
+    </div>
+    <p class="err" id="guestErr"></p>
+    <div id="result" hidden>
+      <p class="ok" id="resultMsg"></p>
+      <div id="qrBox"></div>
+      <p><button id="shareBtn">Share pass</button><button id="copyBtn">Copy link</button></p>
+    </div>
+    <h3>Your guests for <span id="listNight"></span></h3>
+    <table><tbody id="myEntries"></tbody></table>
+  </section>
+
+  <section id="tab-scan" hidden>
+    <video id="cam" playsinline muted></video>
+    <p class="muted" id="camNote">Point the camera at the guest's pass.</p>
+    <form id="tokForm"><label>Or paste pass code / link<input id="tok"></label><button>Check pass</button></form>
+    <p id="scanMsg" style="font-size:1.4rem;font-weight:600"></p>
+  </section>
+
+  <section id="tab-report" hidden>
+    <label>From<input type="date" id="rFrom"></label>
+    <label>To<input type="date" id="rTo"></label>
+    <button id="runReport">Run report</button><button id="csvBtn">Download CSV</button>
+    <table><thead><tr><th>Night</th><th>Employee</th><th>Guest</th><th>Added</th><th>Texted</th><th>Redeemed</th><th>By</th></tr></thead><tbody id="rBody"></tbody></table>
+  </section>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
-const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1/auth";
+
+const API = "https://qoscuedhvdeboypyzshl.supabase.co/functions/v1";
 const PUB = "sb_publishable_plbh66AIqXGh2HwWtkOKSA_0b3Bzpae";
-const $ = (id) => document.getElementById(id);
-const show = (id) => { for (const s of ["login","resetStep1","resetStep2","home"]) $(s).hidden = s !== id; };
-async function api(method, path, body, token) {
+async function call(fn, method, path, body, token) {
   const h = { apikey: PUB, "content-type": "application/json" };
   if (token) h.authorization = "Bearer " + token;
-  const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(API + "/" + fn + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, data: j };
 }
-function session() { return JSON.parse(sessionStorage.getItem("sd_session") || "null"); }
-function signedIn(s) { $("welcome").textContent = "Hi, " + s.employee.full_name; show("home"); }
+
+const $ = (id) => document.getElementById(id);
+const sess = () => JSON.parse(sessionStorage.getItem("sd") || "null");
+const busy = (on) => { $("busy").hidden = !on; $("addBtn").disabled = on; };
+const fmt = (s) => s ? new Date(s).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "short", timeStyle: "short" }) : "";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function show(id) { for (const s of ["login", "reset1", "reset2", "app"]) $(s).hidden = s !== id; }
+function tab(name) {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  for (const t of ["guests", "scan", "report"]) $("tab-" + t).hidden = t !== name;
+  if (name !== "scan") stopCam();
+  if (name === "scan") startCam();
+  if (name === "guests") loadGuestsTab();
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => tab(b.dataset.tab));
+
+async function enterApp(employee) {
+  $("who").textContent = employee.full_name + (employee.role === "manager" ? " (manager)" : "");
+  $("reportTab").hidden = employee.role !== "manager";
+  show("app"); tab("guests");
+}
 
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault(); $("loginErr").textContent = "";
-  const r = await api("POST", "/login", { username: $("lu").value.trim().toLowerCase(), password: $("lp").value });
+  const r = await call("auth", "POST", "/login", { username: $("lu").value.trim().toLowerCase(), password: $("lp").value });
   if (!r.ok) { $("loginErr").textContent = r.data.error || "Sign-in failed"; return; }
-  sessionStorage.setItem("sd_session", JSON.stringify({ token: r.data.token, employee: r.data.employee }));
-  $("lp").value = ""; signedIn(r.data.employee ? { employee: r.data.employee } : session());
+  sessionStorage.setItem("sd", JSON.stringify({ token: r.data.token, employee: r.data.employee }));
+  $("lp").value = ""; enterApp(r.data.employee);
 };
-$("forgot").onclick = (e) => { e.preventDefault(); show("resetStep1"); };
+$("forgot").onclick = (e) => { e.preventDefault(); show("reset1"); };
 $("reqForm").onsubmit = async (e) => {
   e.preventDefault(); $("reqErr").textContent = "";
-  const username = $("ru").value.trim().toLowerCase();
-  const r = await api("POST", "/reset/request", { username });
-  if (!r.ok) { $("reqErr").textContent = r.data.error || "Something went wrong. Try again."; return; }
-  $("rc").dataset.username = username; show("resetStep2");
+  const r = await call("auth", "POST", "/reset/request", { username: $("ru").value.trim().toLowerCase() });
+  if (!r.ok) { $("reqErr").textContent = r.data.error || "Try again."; return; }
+  show("reset2");
 };
 $("confForm").onsubmit = async (e) => {
   e.preventDefault(); $("confErr").textContent = "";
-  const r = await api("POST", "/reset/confirm", { username: $("ru").value.trim().toLowerCase(), code: $("rc").value.trim(), new_password: $("rp").value });
+  const r = await call("auth", "POST", "/reset/confirm", { username: $("ru").value.trim().toLowerCase(), code: $("rc").value.trim(), new_password: $("rp").value });
   if (!r.ok) { $("confErr").textContent = r.data.error || "Could not reset password"; return; }
-  $("rp").value = ""; $("rc").value = ""; alert("Password updated. Sign in with your new password."); show("login");
+  $("rp").value = ""; $("rc").value = ""; show("login");
 };
-$("logout").onclick = async () => {
-  const s = session(); if (s) await api("POST", "/logout", null, s.token);
-  sessionStorage.removeItem("sd_session"); show("login");
+$("logout").onclick = async (e) => {
+  e.preventDefault(); const s = sess();
+  if (s) await call("auth", "POST", "/logout", null, s.token);
+  sessionStorage.removeItem("sd"); show("login");
 };
+
+// ---- Guest list ----
+let nightsCache = [], guestsCache = [];
+async function loadGuestsTab() {
+  const s = sess(); if (!s) return;
+  const [n, g, e] = await Promise.all([call("api", "GET", "/nights", null, s.token), call("api", "GET", "/guests", null, s.token), call("api", "GET", "/entries", null, s.token)]);
+  nightsCache = (n.data.nights || []).filter((x) => x.is_open);
+  guestsCache = g.data.guests || [];
+  $("nightSel").innerHTML = nightsCache.map((x) => `<option value="${x.night_date}">${x.night_date}</option>`).join("") || "<option value=''>No open nights</option>";
+  $("guestSel").innerHTML = `<option value="">+ New guest</option>` + guestsCache.map((x) => `<option value="${x.id}">${esc(x.name)} (${x.phone_e164.slice(-4)})</option>`).join("");
+  $("newGuest").hidden = $("guestSel").value !== "";
+  renderMyEntries(e.data.entries || []);
+}
+function renderMyEntries(list) {
+  const night = $("nightSel").value;
+  const rows = list.filter((x) => x.night_date === night);
+  $("listNight").textContent = night || "";
+  $("myEntries").innerHTML = rows.map((x) => `<tr><td>${esc(x.guest_name)}</td><td>${esc(x.sms_status)}</td><td>${x.redeemed_at ? "Redeemed " + fmt(x.redeemed_at) : "Not yet"}</td></tr>`).join("") || `<tr><td class="muted">No guests yet for this night.</td></tr>`;
+}
+$("nightSel").onchange = loadGuestsTab;
+$("guestSel").onchange = () => { $("newGuest").hidden = $("guestSel").value !== ""; };
+let lastLink = "";
+$("addBtn").onclick = async () => {
+  const s = sess(); $("guestErr").textContent = ""; $("result").hidden = true;
+  const guest_id = $("guestSel").value || undefined;
+  const body = { night_date: $("nightSel").value, send_mode: $("sendSms").checked ? "sms" : "manual" };
+  if (guest_id) body.guest_id = guest_id; else { body.guest_name = $("gName").value.trim(); body.phone = $("gPhone").value.trim(); }
+  busy(true);
+  const r = await call("api", "POST", "/entries", body, s.token);
+  busy(false);
+  if (!r.ok) { $("guestErr").textContent = r.data.error || "Could not add guest"; return; }
+  lastLink = r.data.link;
+  $("resultMsg").textContent = r.data.sms_status === "sent" ? "Pass texted to the guest." : r.data.sms_status === "failed" ? "Text failed. Share the pass manually below." : "Pass ready. Share it from your phone.";
+  $("qrBox").innerHTML = "";
+  const qr = qrcode(0, "M"); qr.addData(lastLink); qr.make(); $("qrBox").innerHTML = qr.createImgTag(5, 0);
+  $("result").hidden = false;
+  $("gName").value = ""; $("gPhone").value = ""; loadGuestsTab();
+};
+$("shareBtn").onclick = () => {
+  const text = "Your Selva Nightclub guest pass: " + lastLink;
+  if (navigator.share) navigator.share({ title: "Guest pass", text }).catch(() => {}); else navigator.clipboard.writeText(text);
+};
+$("copyBtn").onclick = () => navigator.clipboard.writeText(lastLink);
+
+// ---- Scan ----
+let camStream = null, camTimer = null;
+async function startCam() {
+  if (camStream || !navigator.mediaDevices) return;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    $("cam").srcObject = camStream; await $("cam").play();
+    const c = document.createElement("canvas"), ctx = c.getContext("2d");
+    camTimer = setInterval(() => {
+      const v = $("cam"); if (!v.videoWidth) return;
+      c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0);
+      const img = ctx.getImageData(0, 0, c.width, c.height);
+      const code = jsQR(img.data, img.width, img.height);
+      if (code && code.data) { stopCam(); checkPass(code.data); }
+    }, 300);
+  } catch (e) { $("camNote").textContent = "Camera unavailable. Paste the pass code below."; }
+}
+function stopCam() { if (camTimer) clearInterval(camTimer); camTimer = null; if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+function tokenFrom(text) { const m = String(text).match(/[?&]t=([^&\s]+)/); return m ? m[1] : String(text).trim(); }
+async function checkPass(raw) {
+  const s = sess(); const t = tokenFrom(raw);
+  $("scanMsg").textContent = "Checking...";
+  const r = await call("api", "POST", "/redeem", { token: t }, s.token);
+  const d = r.data;
+  if (d.result === "redeemed") { $("scanMsg").innerHTML = `<span class="ok">✔ ${esc(d.guest_name)}: admitted</span>`; }
+  else if (d.result === "already_redeemed") { $("scanMsg").innerHTML = `<span class="err">✖ Already used${d.redeemed_at ? " at " + fmt(d.redeemed_at) : ""}${d.guest_name ? " (" + esc(d.guest_name) + ")" : ""}</span>`; }
+  else if (d.result === "wrong_night") { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message)}</span>`; }
+  else { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message || "Pass not recognized")}</span>`; }
+}
+$("tokForm").onsubmit = (e) => { e.preventDefault(); checkPass($("tok").value); };
+
+// ---- Report (manager) ----
+let reportRows = [];
+$("runReport").onclick = async () => {
+  const s = sess();
+  const r = await call("api", "GET", `/report?from=${$("rFrom").value || "1900-01-01"}&to=${$("rTo").value || "2999-12-31"}`, null, s.token);
+  if (!r.ok) { $("rBody").innerHTML = `<tr><td class="err">${esc(r.data.error)}</td></tr>`; return; }
+  reportRows = r.data.rows || [];
+  $("rBody").innerHTML = reportRows.map((x) => `<tr><td>${x.night_date}</td><td>${esc(x.employee)}</td><td>${esc(x.guest_name)}</td><td>${fmt(x.assigned_at)}</td><td>${esc(x.sms_status)}</td><td>${x.redeemed ? fmt(x.redeemed_at) : "No"}</td><td>${esc(x.redeemed_by || "")}</td></tr>`).join("") || `<tr><td class="muted">No rows.</td></tr>`;
+};
+$("csvBtn").onclick = () => {
+  const head = ["night_date","employee","guest_name","phone","assigned_at","sms_status","redeemed","redeemed_at","redeemed_by"];
+  const lines = [head.join(",")].concat(reportRows.map((x) => head.map((k) => `"${String(x[k] ?? "").replace(/"/g, '""')}"`).join(",")));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "selva-report.csv"; a.click();
+};
+
 (async () => {
-  const s = session();
+  const s = sess();
   if (!s) return show("login");
-  const r = await api("GET", "/me", null, s.token);
-  if (r.ok) signedIn(r.data); else { sessionStorage.removeItem("sd_session"); show("login"); }
+  const r = await call("auth", "GET", "/me", null, s.token);
+  if (r.ok) enterApp(r.data.employee); else { sessionStorage.removeItem("sd"); show("login"); }
 })();
 </script>
 </body>
