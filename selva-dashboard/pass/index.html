@@ -14,6 +14,7 @@ h1{font-size:1.4rem;margin:.6rem 0 .2rem}
 .muted{color:var(--muted);font-size:.95rem}
 .status{margin-top:.8rem;font-weight:600}
 .status.bad{color:var(--bad)}.status.ok{color:var(--ok)}
+.wallet{display:inline-block;margin-top:1rem;padding:.9rem 1.4rem;border-radius:12px;background:#22d26a;color:#04100a;font-weight:700;text-decoration:none}
 .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--text);border-radius:50%;margin:2rem auto;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 </style></head>
@@ -45,7 +46,12 @@ async function call(fn, method, path, body, token) {
   const d = new Date(p.night_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   if (p.redeemed) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`);
   const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
-  show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p>`);
+  show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p><div id="wallet"></div>`);
+  // Android: Google Wallet save link (signed by the server)
+  const w = await call("api", "GET", "/wallet-link?t=" + encodeURIComponent(t));
+  if (w.ok && w.data.url) {
+    document.getElementById("wallet").innerHTML = `<a class="wallet" href="${w.data.url}"><span>Save to Google Wallet</span></a>`;
+  }
 })();
 </script>
 </main></body></html>
