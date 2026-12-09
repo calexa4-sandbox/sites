@@ -2,89 +2,142 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Selva Dashboard (dev)</title>
+<meta name="theme-color" content="#0b0b0f">
+<title>Selva Dashboard</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem;color:#222}
-input,select{width:100%;padding:.6rem;margin:.3rem 0 .8rem;box-sizing:border-box;font-size:1rem}
-button{padding:.6rem 1rem;font-size:1rem;cursor:pointer;margin-right:.4rem}
-.err{color:#b00020;min-height:1.2rem}.ok{color:#1b6e2d}.muted{color:#666;font-size:.9rem}
-nav button{background:none;border:none;border-bottom:2px solid transparent;padding:.4rem .2rem}
-nav button.on{border-bottom-color:#222;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid #ddd;padding:.3rem;text-align:left}
-video{width:100%;background:#000;border-radius:6px}
+:root{--bg:#0b0b0f;--panel:#15151d;--line:#262631;--text:#f2f2f5;--muted:#9a9aa8;--accent:#e9d5a1;--ok:#5ad08b;--bad:#ff6b7a;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:1.25rem 1rem 3rem}
+header{text-align:center;padding:1.5rem 0 1rem}
+header img{width:min(260px,70%);height:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.25rem}
+h2{font-size:1.1rem;margin:0 0 .9rem;font-weight:600}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.9rem}
+input,select{display:block;width:100%;margin-top:.35rem;padding:.7rem .8rem;background:#0f0f15;color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+input.invalid{border-color:var(--bad)}
+.field-err{display:block;color:var(--bad);font-size:.8rem;min-height:1rem;margin-top:.3rem}
+button{appearance:none;border:0;border-radius:10px;padding:.72rem 1.1rem;font-size:1rem;font-weight:600;background:var(--text);color:#0b0b0f;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.6;cursor:progress}
+button.wide{width:100%;justify-content:center}
+.spin{width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;display:inline-block}
+@keyframes s{to{transform:rotate(360deg)}}
+.muted{color:var(--muted);font-size:.9rem}
+a{color:var(--accent)}
+.banner{padding:.7rem .9rem;border-radius:10px;font-size:.95rem;margin-bottom:.9rem}
+.banner.bad{background:rgba(255,107,122,.12);color:#ffb3bb;border:1px solid rgba(255,107,122,.35)}
+.banner.ok{background:rgba(90,208,139,.12);color:#a8f0c8;border:1px solid rgba(90,208,139,.35)}
+nav{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin:1.25rem 0 1rem}
+nav button{background:none;color:var(--muted);border-radius:0;padding:.6rem .8rem;font-weight:500;border-bottom:2px solid transparent}
+nav button.on{color:var(--text);border-bottom-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:.5rem .35rem;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.pill{display:inline-block;padding:.12rem .5rem;border-radius:99px;font-size:.75rem;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:rgba(90,208,139,.4)}
+.pill.bad{color:var(--bad);border-color:rgba(255,107,122,.4)}
+.pass{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-top:1rem;padding:1rem;background:#fff;border-radius:var(--r)}
+.result{font-size:1.5rem;font-weight:700;text-align:center;padding:1rem 0}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.footer{margin-top:2rem;text-align:center}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h1>Selva Dashboard</h1>
+<main>
+<header><img src="logo-white.png" alt="Selva Nightclub"></header>
 
-<section id="login">
-  <form id="loginForm">
-    <label>Username<input id="lu" autocomplete="username" required></label>
-    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
-    <button>Sign in</button><p class="err" id="loginErr"></p>
+<section id="login" class="card" hidden>
+  <h2>Sign in</h2>
+  <form id="loginForm" novalidate>
+    <div id="loginBanner"></div>
+    <label>Username<input id="lu" autocomplete="username" autocapitalize="none"><span class="field-err" data-for="lu"></span></label>
+    <label>Password<input id="lp" type="password" autocomplete="current-password"><span class="field-err" data-for="lp"></span></label>
+    <button class="wide" id="loginBtn">Sign in</button>
   </form>
-  <p><a href="#" id="forgot">Forgot password?</a></p>
+  <p class="muted" style="margin:1rem 0 0"><a href="#" id="forgot">Forgot password?</a></p>
 </section>
 
-<section id="reset1" hidden>
+<section id="reset1" class="card" hidden>
   <h2>Reset password</h2>
-  <form id="reqForm">
-    <label>Username<input id="ru" autocomplete="username" required></label>
-    <button>Send code</button><p class="err" id="reqErr"></p>
+  <p class="muted">We'll text a 6-digit code to the phone number on file.</p>
+  <form id="reqForm" novalidate>
+    <div id="reqBanner"></div>
+    <label>Username<input id="ru" autocomplete="username" autocapitalize="none"><span class="field-err" data-for="ru"></span></label>
+    <div class="row"><button id="reqBtn">Send code</button><button type="button" class="ghost" id="back1">Back</button></div>
   </form>
 </section>
-<section id="reset2" hidden>
+
+<section id="reset2" class="card" hidden>
   <h2>Enter code</h2>
-  <form id="confForm">
-    <label>Code from text<input id="rc" inputmode="numeric" maxlength="6" required></label>
-    <label>New password (10+ characters)<input id="rp" type="password" minlength="10" autocomplete="new-password" required></label>
-    <button>Set password</button><p class="err" id="confErr"></p>
+  <form id="confForm" novalidate>
+    <div id="confBanner"></div>
+    <label>Code from text<input id="rc" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><span class="field-err" data-for="rc"></span></label>
+    <label>New password (10+ characters)<input id="rp" type="password" autocomplete="new-password"><span class="field-err" data-for="rp"></span></label>
+    <button class="wide" id="confBtn">Set password</button>
   </form>
 </section>
 
 <section id="app" hidden>
-  <p class="muted">Signed in as <span id="who"></span> · <a href="#" id="logout">Sign out</a></p>
+  <div class="row" style="justify-content:space-between">
+    <span class="muted">Signed in as <span id="who"></span></span>
+    <a href="#" id="logout" class="muted">Sign out</a>
+  </div>
   <nav>
     <button data-tab="guests" class="on">Guest list</button>
     <button data-tab="scan">Scan pass</button>
     <button data-tab="report" id="reportTab" hidden>Report</button>
   </nav>
 
-  <section id="tab-guests">
+  <section id="tab-guests" class="card">
+    <div id="guestBanner"></div>
     <label>Night<select id="nightSel"></select></label>
     <label>Guest<select id="guestSel"></select></label>
     <div id="newGuest">
-      <label>Name<input id="gName"></label>
-      <label>Phone<input id="gPhone" inputmode="tel" placeholder="(405) 555-0100"></label>
+      <label>Name<input id="gName" autocomplete="off"><span class="field-err" data-for="gName"></span></label>
+      <label>Phone<input id="gPhone" inputmode="tel" placeholder="(405) 555-0100" autocomplete="off"><span class="field-err" data-for="gPhone"></span></label>
     </div>
-    <label><input type="checkbox" id="sendSms" checked style="width:auto"> Text the pass to the guest</label>
-    <div>
-      <button id="addBtn">Add to list</button>
-      <span id="busy" class="muted" hidden>Working...</span>
+    <label style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="sendSms" checked style="width:auto;margin:0"> Text the pass to the guest</label>
+    <button id="addBtn">Add to list</button>
+
+    <div id="result" hidden style="margin-top:1.25rem">
+      <p class="ok" id="resultMsg" style="margin:0 0 .6rem"></p>
+      <div class="pass" id="qrBox"></div>
+      <div class="row" style="margin-top:.8rem"><button id="smsBtn" class="ghost">Share by text</button><button id="copyBtn" class="ghost">Copy link</button></div>
     </div>
-    <p class="err" id="guestErr"></p>
-    <div id="result" hidden>
-      <p class="ok" id="resultMsg"></p>
-      <div id="qrBox"></div>
-      <p><button id="smsBtn">Share by text</button><button id="copyBtn">Copy link</button></p>
-    </div>
-    <h3>Your guests for <span id="listNight"></span></h3>
+
+    <h2 style="margin-top:1.5rem">Your guests for <span id="listNight"></span></h2>
     <table><tbody id="myEntries"></tbody></table>
   </section>
 
-  <section id="tab-scan" hidden>
-    <form id="tokForm"><label>Scan the pass (USB scanner) or paste the code<input id="tok" autocomplete="off"></label><button>Check pass</button></form>
-    <p id="scanMsg" style="font-size:1.4rem;font-weight:600"></p>
+  <section id="tab-scan" class="card" hidden>
+    <h2>Scan pass</h2>
+    <p class="muted">Scan the pass with the USB scanner, or paste the code.</p>
+    <form id="tokForm" class="row" novalidate>
+      <label style="flex:1 1 auto;margin:0"><span class="sr" style="position:absolute;left:-9999px">Pass code</span><input id="tok" autocomplete="off" placeholder="Scan here"><span class="field-err" data-for="tok"></span></label>
+      <button id="checkBtn">Check pass</button>
+    </form>
+    <div id="scanMsg" class="result"></div>
   </section>
 
-  <section id="tab-report" hidden>
-    <label>From<input type="date" id="rFrom"></label>
-    <label>To<input type="date" id="rTo"></label>
-    <button id="runReport">Run report</button><button id="csvBtn">Download CSV</button>
-    <table><thead><tr><th>Night</th><th>Employee</th><th>Guest</th><th>Added</th><th>Texted</th><th>Redeemed</th><th>By</th></tr></thead><tbody id="rBody"></tbody></table>
+  <section id="tab-report" class="card" hidden>
+    <h2>Report</h2>
+    <div class="row">
+      <label>From<input type="date" id="rFrom"></label>
+      <label>To<input type="date" id="rTo"></label>
+    </div>
+    <div class="row"><button id="runReport">Run report</button><button class="ghost" id="csvBtn">Download CSV</button></div>
+    <div style="overflow-x:auto;margin-top:1rem">
+    <table><thead><tr><th>Night</th><th>Employee</th><th>Guest</th><th>Added</th><th>Text</th><th>Redeemed</th><th>By</th></tr></thead><tbody id="rBody"></tbody></table>
+    </div>
   </section>
 </section>
+
+<footer class="footer muted">Selva Nightclub · dev</footer>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
@@ -101,10 +154,29 @@ async function call(fn, method, path, body, token) {
 
 const $ = (id) => document.getElementById(id);
 const sess = () => JSON.parse(sessionStorage.getItem("sd") || "null");
-const busy = (on) => { $("busy").hidden = !on; $("addBtn").disabled = on; };
-const fmt = (s) => s ? new Date(s).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "short", timeStyle: "short" }) : "";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (s) => s ? new Date(s).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "short", timeStyle: "short" }) : "";
 function show(id) { for (const s of ["login", "reset1", "reset2", "app"]) $(s).hidden = s !== id; }
+function banner(el, kind, msg) { $(el).innerHTML = msg ? `<div class="banner ${kind}">${esc(msg)}</div>` : ""; }
+
+// Field-level validation
+function fieldErr(id, msg) {
+  const input = $(id); const span = document.querySelector(`[data-for="${id}"]`);
+  if (input) input.classList.toggle("invalid", !!msg);
+  if (span) span.textContent = msg || "";
+  return !msg;
+}
+function clearErrs(scope) { scope.querySelectorAll("[data-for]").forEach((s) => fieldErr(s.dataset.for, "")); }
+const phoneOk = (v) => { const d = v.replace(/\D/g, ""); return d.length === 10 || (d.length === 11 && d[0] === "1"); };
+
+// Busy state for buttons
+async function withBusy(btn, fn) {
+  const label = btn.textContent; btn.disabled = true;
+  btn.innerHTML = `<span class="spin"></span> Working…`;
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = label; }
+}
+function netErr(r, fallback) { return r && r.data && r.data.error ? r.data.error : fallback; }
+
 function tab(name) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   for (const t of ["guests", "scan", "report"]) $("tab-" + t).hidden = t !== name;
@@ -119,25 +191,44 @@ async function enterApp(employee) {
   show("app"); tab("guests");
 }
 
+// ---- Auth ----
 $("loginForm").onsubmit = async (e) => {
-  e.preventDefault(); $("loginErr").textContent = "";
-  const r = await call("auth", "POST", "/login", { username: $("lu").value.trim().toLowerCase(), password: $("lp").value });
-  if (!r.ok) { $("loginErr").textContent = r.data.error || "Sign-in failed"; return; }
-  sessionStorage.setItem("sd", JSON.stringify({ token: r.data.token, employee: r.data.employee }));
-  $("lp").value = ""; enterApp(r.data.employee);
+  e.preventDefault(); banner("loginBanner", "bad", "");
+  clearErrs($("loginForm"));
+  let ok = true;
+  ok = fieldErr("lu", $("lu").value.trim() ? "" : "Enter your username") && ok;
+  ok = fieldErr("lp", $("lp").value ? "" : "Enter your password") && ok;
+  if (!ok) return;
+  await withBusy($("loginBtn"), async () => {
+    const r = await call("auth", "POST", "/login", { username: $("lu").value.trim().toLowerCase(), password: $("lp").value });
+    if (!r.ok) { banner("loginBanner", "bad", netErr(r, "Sign-in failed. Check your username and password.")); return; }
+    sessionStorage.setItem("sd", JSON.stringify({ token: r.data.token, employee: r.data.employee }));
+    $("lp").value = ""; enterApp(r.data.employee);
+  });
 };
-$("forgot").onclick = (e) => { e.preventDefault(); show("reset1"); };
+$("forgot").onclick = (e) => { e.preventDefault(); banner("reqBanner", "bad", ""); show("reset1"); };
+$("back1").onclick = () => show("login");
 $("reqForm").onsubmit = async (e) => {
-  e.preventDefault(); $("reqErr").textContent = "";
-  const r = await call("auth", "POST", "/reset/request", { username: $("ru").value.trim().toLowerCase() });
-  if (!r.ok) { $("reqErr").textContent = r.data.error || "Try again."; return; }
-  show("reset2");
+  e.preventDefault(); banner("reqBanner", "bad", ""); clearErrs($("reqForm"));
+  if (!fieldErr("ru", $("ru").value.trim() ? "" : "Enter your username")) return;
+  await withBusy($("reqBtn"), async () => {
+    const r = await call("auth", "POST", "/reset/request", { username: $("ru").value.trim().toLowerCase() });
+    if (!r.ok) { banner("reqBanner", "bad", netErr(r, "Something went wrong. Try again.")); return; }
+    banner("confBanner", "ok", "If that account exists, a code was texted to the phone number on file.");
+    show("reset2");
+  });
 };
 $("confForm").onsubmit = async (e) => {
-  e.preventDefault(); $("confErr").textContent = "";
-  const r = await call("auth", "POST", "/reset/confirm", { username: $("ru").value.trim().toLowerCase(), code: $("rc").value.trim(), new_password: $("rp").value });
-  if (!r.ok) { $("confErr").textContent = r.data.error || "Could not reset password"; return; }
-  $("rp").value = ""; $("rc").value = ""; show("login");
+  e.preventDefault(); banner("confBanner", "bad", ""); clearErrs($("confForm"));
+  let ok = true;
+  ok = fieldErr("rc", /^\d{6}$/.test($("rc").value.trim()) ? "" : "Enter the 6-digit code") && ok;
+  ok = fieldErr("rp", $("rp").value.length >= 10 ? "" : "Use at least 10 characters") && ok;
+  if (!ok) return;
+  await withBusy($("confBtn"), async () => {
+    const r = await call("auth", "POST", "/reset/confirm", { username: $("ru").value.trim().toLowerCase(), code: $("rc").value.trim(), new_password: $("rp").value });
+    if (!r.ok) { banner("confBanner", "bad", netErr(r, "Could not reset password.")); return; }
+    $("rp").value = ""; $("rc").value = ""; banner("loginBanner", "ok", "Password updated. Sign in with your new password."); show("login");
+  });
 };
 $("logout").onclick = async (e) => {
   e.preventDefault(); const s = sess();
@@ -146,47 +237,54 @@ $("logout").onclick = async (e) => {
 };
 
 // ---- Guest list ----
-let nightsCache = [], guestsCache = [];
+let nightsCache = [], guestsCache = [], entriesCache = [];
 async function loadGuestsTab() {
   const s = sess(); if (!s) return;
   const [n, g, e] = await Promise.all([call("api", "GET", "/nights", null, s.token), call("api", "GET", "/guests", null, s.token), call("api", "GET", "/entries", null, s.token)]);
   nightsCache = (n.data.nights || []).filter((x) => x.is_open);
   guestsCache = g.data.guests || [];
+  entriesCache = e.data.entries || [];
+  const prevNight = $("nightSel").value;
   $("nightSel").innerHTML = nightsCache.map((x) => `<option value="${x.night_date}">${x.night_date}</option>`).join("") || "<option value=''>No open nights</option>";
-  $("guestSel").innerHTML = `<option value="">+ New guest</option>` + guestsCache.map((x) => `<option value="${x.id}">${esc(x.name)} (${x.phone_e164.slice(-4)})</option>`).join("");
+  if (prevNight) $("nightSel").value = prevNight;
+  $("guestSel").innerHTML = `<option value="">+ New guest</option>` + guestsCache.map((x) => `<option value="${x.id}">${esc(x.name)} · ${esc(x.phone_e164.slice(-4))}</option>`).join("");
   $("newGuest").hidden = $("guestSel").value !== "";
-  renderMyEntries(e.data.entries || []);
+  renderMyEntries();
 }
-function renderMyEntries(list) {
+function renderMyEntries() {
   const night = $("nightSel").value;
-  const rows = list.filter((x) => x.night_date === night);
+  const rows = entriesCache.filter((x) => x.night_date === night);
   $("listNight").textContent = night || "";
-  $("myEntries").innerHTML = rows.map((x) => `<tr><td>${esc(x.guest_name)}</td><td>${esc(x.sms_status)}</td><td>${x.redeemed_at ? "Redeemed " + fmt(x.redeemed_at) : "Not yet"}</td></tr>`).join("") || `<tr><td class="muted">No guests yet for this night.</td></tr>`;
+  $("myEntries").innerHTML = rows.map((x) => `<tr><td>${esc(x.guest_name)}</td><td><span class="pill ${x.sms_status === "sent" ? "ok" : x.sms_status === "failed" ? "bad" : ""}">${esc(x.sms_status)}</span></td><td>${x.redeemed_at ? "<span class='pill ok'>Used " + fmt(x.redeemed_at) + "</span>" : "<span class='pill'>Not yet</span>"}</td></tr>`).join("") || `<tr><td class="muted">No guests yet for this night.</td></tr>`;
 }
-$("nightSel").onchange = loadGuestsTab;
-$("guestSel").onchange = () => { $("newGuest").hidden = $("guestSel").value !== ""; };
-let lastLink = "";
+$("nightSel").onchange = renderMyEntries;
+$("guestSel").onchange = () => { $("newGuest").hidden = $("guestSel").value !== ""; clearErrs($("newGuest")); };
+let lastLink = "", lastPhone = "";
 $("addBtn").onclick = async () => {
-  const s = sess(); $("guestErr").textContent = ""; $("result").hidden = true;
+  const s = sess(); banner("guestBanner", "bad", ""); $("result").hidden = true;
   const guest_id = $("guestSel").value || undefined;
+  let ok = true;
+  if (!$("nightSel").value) { banner("guestBanner", "bad", "No open night selected."); return; }
+  if (!guest_id) {
+    ok = fieldErr("gName", $("gName").value.trim() ? "" : "Enter the guest's name") && ok;
+    ok = fieldErr("gPhone", phoneOk($("gPhone").value) ? "" : "Enter a 10-digit US phone number") && ok;
+  }
+  if (!ok) return;
   const body = { night_date: $("nightSel").value, send_mode: $("sendSms").checked ? "sms" : "manual" };
   if (guest_id) body.guest_id = guest_id; else { body.guest_name = $("gName").value.trim(); body.phone = $("gPhone").value.trim(); }
-  busy(true);
-  const r = await call("api", "POST", "/entries", body, s.token);
-  busy(false);
-  if (!r.ok) { $("guestErr").textContent = r.data.error || "Could not add guest"; return; }
-  lastLink = r.data.link;
-  lastPhone = guest_id ? (guestsCache.find((g) => g.id === guest_id)?.phone_e164 ?? "") : body.phone.replace(/\D/g, "");
-  if (lastPhone && !lastPhone.startsWith("+")) lastPhone = "+1" + lastPhone.replace(/^1/, "");
-  $("resultMsg").textContent = r.data.sms_status === "sent" ? "Pass texted to the guest." : r.data.sms_status === "failed" ? "The automatic text didn't go through. Share the pass below." : "Pass ready. Share it below.";
-  $("qrBox").innerHTML = "";
-  const qr = qrcode(0, "M"); qr.addData(lastLink); qr.make(); $("qrBox").innerHTML = qr.createImgTag(5, 0);
-  $("result").hidden = false;
-  $("gName").value = ""; $("gPhone").value = ""; loadGuestsTab();
+  await withBusy($("addBtn"), async () => {
+    const r = await call("api", "POST", "/entries", body, s.token);
+    if (!r.ok) { banner("guestBanner", "bad", netErr(r, "Could not add guest.")); return; }
+    lastLink = r.data.link;
+    lastPhone = guest_id ? (guestsCache.find((g) => g.id === guest_id)?.phone_e164 ?? "") : "+1" + body.phone.replace(/\D/g, "").replace(/^1/, "");
+    $("resultMsg").textContent = r.data.sms_status === "sent" ? "Pass texted to the guest." : r.data.sms_status === "failed" ? "The automatic text didn't go through. Share the pass below." : "Pass ready. Share it below.";
+    $("qrBox").innerHTML = "";
+    const qr = qrcode(0, "M"); qr.addData(lastLink); qr.make(); $("qrBox").innerHTML = qr.createImgTag(5, 0);
+    $("result").hidden = false;
+    $("gName").value = ""; $("gPhone").value = ""; await loadGuestsTab();
+  });
 };
-let lastPhone = "";
 $("smsBtn").onclick = () => {
-  // Opens the phone's messages app with the pass text ready; the employee picks the recipient and sends.
   const body = encodeURIComponent("Selva Nightclub: your guest pass is here: " + lastLink);
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   location.href = "sms:" + lastPhone + (ios ? "&" : "?") + "body=" + body;
@@ -200,24 +298,29 @@ $("copyBtn").onclick = async () => {
 function tokenFrom(text) { const m = String(text).match(/[?&]t=([^&\s]+)/); return m ? m[1] : String(text).trim(); }
 async function checkPass(raw) {
   const s = sess(); const t = tokenFrom(raw);
-  $("scanMsg").textContent = "Checking...";
+  if (!t) { fieldErr("tok", "Scan a pass or paste its code"); return; }
+  fieldErr("tok", "");
+  $("scanMsg").innerHTML = `<span class="spin"></span>`;
   const r = await call("api", "POST", "/redeem", { token: t }, s.token);
   const d = r.data;
-  if (d.result === "redeemed") { $("scanMsg").innerHTML = `<span class="ok">✔ ${esc(d.guest_name)}: admitted</span>`; }
-  else if (d.result === "already_redeemed") { $("scanMsg").innerHTML = `<span class="err">✖ Already used${d.redeemed_at ? " at " + fmt(d.redeemed_at) : ""}${d.guest_name ? " (" + esc(d.guest_name) + ")" : ""}</span>`; }
-  else if (d.result === "wrong_night") { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message)}</span>`; }
-  else { $("scanMsg").innerHTML = `<span class="err">✖ ${esc(d.message || "Pass not recognized")}</span>`; }
+  if (d.result === "redeemed") $("scanMsg").innerHTML = `<div class="pill ok" style="font-size:1rem;padding:.4rem 1rem">ADMITTED</div><div style="margin-top:.5rem">${esc(d.guest_name)}</div>`;
+  else if (d.result === "already_redeemed") $("scanMsg").innerHTML = `<div class="pill bad" style="font-size:1rem;padding:.4rem 1rem">ALREADY USED</div><div class="muted" style="margin-top:.5rem">${d.redeemed_at ? "at " + fmt(d.redeemed_at) : ""} ${d.guest_name ? esc(d.guest_name) : ""}</div>`;
+  else if (d.result === "wrong_night") $("scanMsg").innerHTML = `<div class="pill bad" style="font-size:1rem;padding:.4rem 1rem">WRONG NIGHT</div><div class="muted" style="margin-top:.5rem">${esc(d.message)}</div>`;
+  else $("scanMsg").innerHTML = `<div class="pill bad" style="font-size:1rem;padding:.4rem 1rem">NOT RECOGNIZED</div>`;
+  $("tok").value = ""; $("tok").focus();
 }
-$("tokForm").onsubmit = (e) => { e.preventDefault(); const v = $("tok").value; $("tok").value = ""; checkPass(v); $("tok").focus(); };
+$("tokForm").onsubmit = (e) => { e.preventDefault(); checkPass($("tok").value); };
 
 // ---- Report (manager) ----
 let reportRows = [];
 $("runReport").onclick = async () => {
   const s = sess();
-  const r = await call("api", "GET", `/report?from=${$("rFrom").value || "1900-01-01"}&to=${$("rTo").value || "2999-12-31"}`, null, s.token);
-  if (!r.ok) { $("rBody").innerHTML = `<tr><td class="err">${esc(r.data.error)}</td></tr>`; return; }
-  reportRows = r.data.rows || [];
-  $("rBody").innerHTML = reportRows.map((x) => `<tr><td>${x.night_date}</td><td>${esc(x.employee)}</td><td>${esc(x.guest_name)}</td><td>${fmt(x.assigned_at)}</td><td>${esc(x.sms_status)}</td><td>${x.redeemed ? fmt(x.redeemed_at) : "No"}</td><td>${esc(x.redeemed_by || "")}</td></tr>`).join("") || `<tr><td class="muted">No rows.</td></tr>`;
+  await withBusy($("runReport"), async () => {
+    const r = await call("api", "GET", `/report?from=${$("rFrom").value || "1900-01-01"}&to=${$("rTo").value || "2999-12-31"}`, null, s.token);
+    if (!r.ok) { $("rBody").innerHTML = `<tr><td class="bad">${esc(netErr(r, "Report failed"))}</td></tr>`; return; }
+    reportRows = r.data.rows || [];
+    $("rBody").innerHTML = reportRows.map((x) => `<tr><td>${x.night_date}</td><td>${esc(x.employee)}</td><td>${esc(x.guest_name)}</td><td>${fmt(x.assigned_at)}</td><td>${esc(x.sms_status)}</td><td>${x.redeemed ? fmt(x.redeemed_at) : "No"}</td><td>${esc(x.redeemed_by || "")}</td></tr>`).join("") || `<tr><td class="muted">No rows.</td></tr>`;
+  });
 };
 $("csvBtn").onclick = () => {
   const head = ["night_date","employee","guest_name","phone","assigned_at","sms_status","redeemed","redeemed_at","redeemed_by"];

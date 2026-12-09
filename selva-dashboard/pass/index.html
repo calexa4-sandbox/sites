@@ -1,14 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guest pass - Selva Nightclub</title>
-<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:2rem auto;padding:0 1rem;text-align:center;color:#222}
-#qr img{width:260px;height:260px;image-rendering:pixelated}.muted{color:#666}</style>
-</head><body>
-<h1>Selva Nightclub</h1>
-<p id="status" class="muted">Loading your pass...</p>
-<div id="qr"></div>
-<h2 id="name"></h2>
-<p id="night"></p>
+<meta name="theme-color" content="#0b0b0f">
+<title>Your guest pass · Selva Nightclub</title>
+<style>
+:root{--bg:#0b0b0f;--panel:#15151d;--line:#262631;--text:#f2f2f5;--muted:#9a9aa8;--ok:#5ad08b;--bad:#ff6b7a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:1.5rem 1rem 2.5rem;text-align:center}
+img.logo{width:min(240px,70%);margin:.5rem 0 1rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+.qr{background:#fff;border-radius:12px;padding:14px;display:inline-block;margin:.5rem auto}
+.qr img{display:block;width:240px;height:240px;image-rendering:pixelated}
+h1{font-size:1.4rem;margin:.6rem 0 .2rem}
+.muted{color:var(--muted);font-size:.95rem}
+.status{margin-top:.8rem;font-weight:600}
+.status.bad{color:var(--bad)}.status.ok{color:var(--ok)}
+.spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--text);border-radius:50%;margin:2rem auto;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style></head>
+<body><main>
+<img class="logo" src="logo-white.png" alt="Selva Nightclub">
+<div class="card" id="card"><div class="spin" id="spin"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 
@@ -24,14 +35,17 @@ async function call(fn, method, path, body, token) {
 </script>
 <script>
 (async () => {
+  const card = document.getElementById("card");
   const t = new URLSearchParams(location.search).get("t") || "";
+  const show = (html) => (card.innerHTML = html);
+  if (!t) return show(`<p class="status bad">This pass link is incomplete.</p>`);
   const r = await call("api", "GET", "/pass?t=" + encodeURIComponent(t));
-  if (!r.ok) { document.getElementById("status").textContent = "This pass was not found."; return; }
+  if (!r.ok) return show(`<p class="status bad">This pass was not found.</p>`);
   const p = r.data;
+  const d = new Date(p.night_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  if (p.redeemed) return show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><p class="status bad">This pass has already been used.</p>`);
   const qr = qrcode(0, "M"); qr.addData(location.href); qr.make();
-  document.getElementById("qr").innerHTML = qr.createImgTag(8, 0);
-  document.getElementById("name").textContent = p.guest_name;
-  document.getElementById("night").textContent = "Valid for " + p.night_date + (p.redeemed ? " (already used)" : "");
-  document.getElementById("status").textContent = p.redeemed ? "This pass has already been used." : "Show this code at the door.";
+  show(`<h1>${p.guest_name}</h1><p class="muted">${d}</p><div class="qr">${qr.createImgTag(8, 0)}</div><p class="status ok">Show this code at the door.</p>`);
 })();
-</script></body></html>
+</script>
+</main></body></html>
